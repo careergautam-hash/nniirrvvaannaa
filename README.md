@@ -1,267 +1,753 @@
-<!doctype html>
-<html lang="hi">
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <title>Physics — Questions (Copy)</title>
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CaptionForge Studio — Auto-Caption & Subtitle Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@500;600;700;800&family=Montserrat:wght@700;800;900&family=Oswald:wght@600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: "Noto Sans Devanagari", "Mangal", Arial, sans-serif; margin: 20px; color: #222; }
-    .page { max-width: 1000px; margin: 0 auto; border: 1px solid #eee; padding: 18px; }
-    .header { text-align: center; font-weight: bold; color: #c33; margin-bottom: 6px; }
-    .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-    .col { padding-right: 8px; }
-    .question { margin: 8px 0; line-height: 1.35; }
-    .qnum { color: #c33; font-weight: 700; margin-right: 6px; }
-    .opts { margin-left: 18px; margin-top: 4px; }
-    .opts span { display: inline-block; min-width: 18px; }
-    .small { font-size: 0.95rem; color: #666; }
-    .center-img { text-align: center; margin: 12px 0; }
-    img.page-img { max-width: 100%; height: auto; border: 1px solid #ddd; }
-    hr.sep { border: none; border-top: 1px solid #eee; margin: 12px 0; }
+    :root {
+      --bg-app: #090a0f;
+      --bg-panel: #12141d;
+      --bg-card: #181b26;
+      --bg-input: #222636;
+      --border: #2d3348;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #7c3aed;
+      --accent-2: #06b6d4;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1rem;
+    }
+
+    .brand-tag {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+    }
+
+    button, .btn-label {
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      padding: 9px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    button:active, .btn-label:active {
+      opacity: 0.85;
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-cyan {
+      background: #0891b2;
+      border-color: var(--accent-2);
+      color: #fff;
+    }
+
+    .btn-green {
+      background: #059669;
+      border-color: var(--success);
+      color: #fff;
+    }
+
+    .btn-danger {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    .btn-sm {
+      padding: 6px 9px;
+      font-size: 0.75rem;
+    }
+
+    /* Stage */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    @media (min-width: 900px) {
+      .workspace {
+        flex-direction: row;
+        height: calc(100vh - 52px);
+        overflow: hidden;
+      }
+    }
+
+    .stage-box {
+      background: #050608;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    @media (min-width: 900px) {
+      .stage-box {
+        width: 45%;
+        border-bottom: none;
+        border-right: 1px solid var(--border);
+        justify-content: center;
+      }
+    }
+
+    .ratio-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 5px 9px;
+      font-size: 0.74rem;
+      border-radius: 6px;
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .canvas-frame {
+      position: relative;
+      width: 100%;
+      height: 44vh;
+      min-height: 250px;
+      max-height: 520px;
+      background: #0d1017;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    @media (min-width: 900px) {
+      .canvas-frame {
+        height: 66vh;
+        max-height: 680px;
+      }
+    }
+
+    #previewCanvas {
+      max-width: 100%;
+      max-height: 100%;
+      display: block;
+    }
+
+    .start-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 10, 15, 0.94);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 18px;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .start-overlay.hidden {
+      display: none;
+    }
+
+    .player-bar {
+      width: 100%;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      background: var(--bg-input);
+      border-radius: 99px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-2);
+      border: 2px solid #fff;
+    }
+
+    .time-readout {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      min-width: 78px;
+      text-align: right;
+    }
+
+    /* Tabs & Controls */
+    .controls-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+      overflow: hidden;
+    }
+
+    .tab-bar {
+      display: flex;
+      overflow-x: auto;
+      background: var(--bg-app);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 76px;
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 11px 8px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      color: #fff;
+      border-bottom-color: var(--accent-2);
+      background: var(--bg-panel);
+    }
+
+    .tab-pane {
+      display: none;
+      padding: 14px;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-head {
+      font-size: 0.85rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    /* Native Label Dropzone for Android WebView compatibility */
+    .upload-label-box {
+      border: 2px dashed #3d4563;
+      border-radius: 10px;
+      padding: 18px 12px;
+      text-align: center;
+      background: rgba(34, 38, 54, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 420px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    select, input[type="text"], input[type="password"], input[type="number"], textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.84rem;
+    }
+
+    textarea {
+      min-height: 74px;
+      resize: vertical;
+    }
+
+    input[type="color"] {
+      width: 100%;
+      height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-input);
+      padding: 2px;
+    }
+
+    /* Templates Grid */
+    .tpl-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    @media (min-width: 520px) {
+      .tpl-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .tpl-card {
+      background: var(--bg-input);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 70px;
+    }
+
+    .tpl-card.active {
+      border-color: var(--accent-2);
+      background: rgba(6, 182, 212, 0.15);
+    }
+
+    /* Segments */
+    .seg-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .seg-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .seg-item.current {
+      border-color: var(--accent-2);
+    }
+
+    .seg-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .time-box {
+      width: 64px !important;
+      padding: 4px 6px !important;
+      font-size: 0.75rem !important;
+      text-align: center;
+    }
+
+    /* Progress & Toast */
+    .prog-box {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      background: var(--bg-input);
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .prog-box.show {
+      display: flex;
+    }
+
+    .prog-bar {
+      width: 100%;
+      height: 8px;
+      background: #0b0d13;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .prog-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .hint {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 90;
+    }
+
+    .modal-bg.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-width: 440px;
+      width: 100%;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e2333;
+      border: 1px solid var(--accent-2);
+      color: #fff;
+      padding: 8px 15px;
+      border-radius: 99px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      z-index: 120;
+      display: none;
+    }
+
+    .toast.show {
+      display: block;
+    }
   </style>
 </head>
 <body>
-  <div class="page">
-    <div class="header">PHYSICS</div>
 
-    <div class="center-img">
-      <!-- If you also want the original photo displayed, replace the src with your image path -->
-      <img class="page-img" src="page_photo.jpg" alt="Page image (original)"/>
+  <header>
+    <div class="brand">
+      <span class="brand-tag">CF</span>
+      <span>CaptionForge Studio</span>
     </div>
+    <div style="display:flex; gap:6px;">
+      <button class="btn-sm" id="btnOpenApi">🔑 API Key</button>
+      <button class="btn-primary btn-sm" id="btnHeaderExport">⬇ Export</button>
+    </div>
+  </header>
 
-    <hr class="sep">
-
-    <div class="columns">
-
-      <!-- LEFT COLUMN -->
-      <div class="col">
-
-        <div class="question"><span class="qnum">44.</span> चालक के अंदर इलेक्ट्रॉन की गति होती है :</div>
-        <div class="opts small">
-          <div><span>(A)</span> समरुप</div>
-          <div><span>(B)</span> त्वरित</div>
-          <div><span>(C)</span> अपवाहि</div>
-          <div><span>(D)</span> अवमंदित</div>
+  <main class="workspace">
+    <!-- VIDEO & CANVAS STAGE -->
+    <section class="stage-box">
+      <div class="ratio-row">
+        <div class="seg-group" id="ratioGroup">
+          <button class="seg-btn active" data-ratio="9:16">9:16</button>
+          <button class="seg-btn" data-ratio="4:5">4:5</button>
+          <button class="seg-btn" data-ratio="1:1">1:1</button>
+          <button class="seg-btn" data-ratio="16:9">16:9</button>
         </div>
-
-        <div class="question"><span class="qnum">45.</span> दृश्य स्पेक्ट्रम रंगों में किसका अधिक तरंगदैर्घ्य होता है ?</div>
-        <div class="opts small">
-          <div><span>(A)</span> लाल का</div>
-          <div><span>(B)</span> पीला का</div>
-          <div><span>(C)</span> नीला का</div>
-          <div><span>(D)</span> बैंगनी का</div>
+        <div class="seg-group" id="fitGroup">
+          <button class="seg-btn active" data-fit="fit">Fit (Blur BG)</button>
+          <button class="seg-btn" data-fit="fill">Fill / Crop</button>
         </div>
-
-        <div class="question"><span class="qnum">46.</span> परिनालिका में चुंबकीय ऊर्जा घनत्व का सूत्र है :</div>
-        <div class="opts small">
-          <div><span>(A)</span> B<sup>2</sup>/2μ<sub>0</sub></div>
-          <div><span>(B)</span> B/2μ<sub>0</sub></div>
-          <div><span>(C)</span> 2μ<sub>0</sub>/B<sup>2</sup></div>
-          <div><span>(D)</span> B/4πμ<sub>0</sub></div>
-        </div>
-
-        <div class="question"><span class="qnum">47.</span> रेडियो सक्रियता का मात्रक है :</div>
-        <div class="opts small">
-          <div><span>(A)</span> MeV</div>
-          <div><span>(B)</span> क्यूरी</div>
-          <div><span>(C)</span> a.m.u.</div>
-          <div><span>(D)</span> जूल</div>
-        </div>
-
-        <div class="question"><span class="qnum">48.</span> <em>()</em> किसका प्रतीक है ?</div>
-        <div class="opts small">
-          <div><span>(A)</span> डायोड</div>
-          <div><span>(B)</span> n-टाइप</div>
-          <div><span>(C)</span> p-टाइप</div>
-          <div><span>(D)</span> ट्रांजिस्टर</div>
-        </div>
-
-        <div class="question"><span class="qnum">49.</span> विद्युत फ्लक्स का S.I. मात्रक है :</div>
-        <div class="opts small">
-          <div><span>(A)</span> ओम-मीटर</div>
-          <div><span>(B)</span> एम्पियर-मीटर</div>
-          <div><span>(C)</span> वोल्ट-मीटर</div>
-          <div><span>(D)</span> (वोल्ट)(मीटर)⁻¹</div>
-        </div>
-
-        <div class="question"><span class="qnum">50.</span> ε<sub>0</sub> का मात्रक है :</div>
-        <div class="opts small">
-          <div><span>(A)</span> N·m⁻¹</div>
-          <div><span>(B)</span> F·m⁻¹</div>
-          <div><span>(C)</span> C·V⁻¹</div>
-          <div><span>(D)</span> F·m</div>
-        </div>
-
-        <div class="question"><span class="qnum">51.</span> जब किसी वस्तु को आवेशित किया जाता है, तो उसका द्रव्यमान :</div>
-        <div class="opts small">
-          <div><span>(A)</span> बढ़ता है</div>
-          <div><span>(B)</span> घटता है</div>
-          <div><span>(C)</span> अचर रहता है</div>
-          <div><span>(D)</span> बढ़ या घट सकता है</div>
-        </div>
-
-        <div class="question"><span class="qnum">52.</span> एक परावैद्युत समानांतर पट्टिका संधारित्र की पट्टीयो के बीच डाल देने पर धारिता का मान :</div>
-        <div class="opts small">
-          <div><span>(A)</span> बढ़ता है</div>
-          <div><span>(B)</span> समान रहता है</div>
-          <div><span>(C)</span> घटता है</div>
-          <div><span>(D)</span> इनमें से कोई नहीं</div>
-        </div>
-
-        <div class="question"><span class="qnum">53.</span> विद्युत का सबसे अच्छा चालक निम्नलिखित में कौन है ?</div>
-        <div class="opts small">
-          <div><span>(A)</span> चांदी</div>
-          <div><span>(B)</span> ताँबा</div>
-          <div><span>(C)</span> सोना</div>
-          <div><span>(D)</span> जस्ता</div>
-        </div>
-
-        <div class="question"><span class="qnum">54.</span> ऐम्मीटर का प्रतिरोध होता है :</div>
-        <div class="opts small">
-          <div><span>(A)</span> कम</div>
-          <div><span>(B)</span> बड़ा</div>
-          <div><span>(C)</span> बहुत कम</div>
-          <div><span>(D)</span> बहुत बड़ा</div>
-        </div>
-
-        <div class="question"><span class="qnum">55.</span> किलोवाट-घंटा (kWh) मात्रक है :</div>
-        <div class="opts small">
-          <div><span>(A)</span> शक्ति का</div>
-          <div><span>(B)</span> ऊर्जा का</div>
-          <div><span>(C)</span> बलाघूणृ का</div>
-          <div><span>(D)</span> इनमें से कोई नहीं</div>
-        </div>
-
-        <div class="question"><span class="qnum">56.</span> स्वस्थ मनुष्य के शरीर का विद्युत प्रतिरोध है :</div>
-        <div class="opts small">
-          <div><span>(A)</span> 50,000 Ω</div>
-          <div><span>(B)</span> 10,000 Ω</div>
-          <div><span>(C)</span> 1,000 Ω</div>
-          <div><span>(D)</span> 10 Ω</div>
-        </div>
-
-        <div class="question"><span class="qnum">57.</span> विद्युत परिपथ की शक्ति होती है :</div>
-        <div class="opts small">
-          <div><span>(A)</span> V × R</div>
-          <div><span>(B)</span> V² × R</div>
-          <div><span>(C)</span> V²/R</div>
-          <div><span>(D)</span> V² × R × I</div>
-        </div>
-
-        <div class="question"><span class="qnum">58.</span> 1 फैराड बराबर होता है :</div>
-        <div class="opts small">
-          <div><span>(A)</span> 96,500 A</div>
-          <div><span>(B)</span> 96,500 C</div>
-          <div><span>(C)</span> 96,500 V</div>
-          <div><span>(D)</span> 96,500 N</div>
-        </div>
-
-        <div class="question"><span class="qnum">59.</span> किसी विभवमापी की संवेदनशीलता को बढ़ाने के लिए :</div>
-        <div class="opts small">
-          <div><span>(A)</span> इसका अनुप्रस्थ क्षेत्र बढ़ाना चाहिए</div>
-          <div><span>(B)</span> इसकी धारा को घटाना चाहिए</div>
-          <div><span>(C)</span> इसकी धारा को बढ़ाना चाहिए</div>
-          <div><span>(D)</span> इसकी लंबाई को घटाना चाहिए</div>
-        </div>
-
       </div>
 
-      <!-- RIGHT COLUMN -->
-      <div class="col">
-
-        <div class="question"><span class="qnum">60.</span> 1 वोल्ट बराबर होता है :</div>
-        <div class="opts small">
-          <div><span>(A)</span> 1 J</div>
-          <div><span>(B)</span> 1 J C⁻¹</div>
-          <div><span>(C)</span> 1 C J⁻¹</div>
-          <div><span>(D)</span> 1 J C</div>
+      <div class="canvas-frame">
+        <canvas id="previewCanvas" width="720" height="1280"></canvas>
+        <div class="start-overlay" id="startOverlay">
+          <div style="font-size:2rem;">🎬</div>
+          <div style="font-weight:800; font-size:0.98rem;">Ready to Create Viral Captions</div>
+          <div class="hint" style="max-width:270px;">Tap below to test with the built-in Hinglish Demo Reel or upload a video from your phone.</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+            <button class="btn-primary" id="btnHeroDemo">✨ Load Demo Video</button>
+            <label for="videoFileInput" class="btn-label">📁 Upload Video</label>
+          </div>
         </div>
-
-        <div class="question"><span class="qnum">61.</span> कार्बन प्रतिरोध का कलर कोड में लाल रंग का मान होता है :</div>
-        <div class="opts small">
-          <div><span>(A)</span> 0</div>
-          <div><span>(B)</span> 1</div>
-          <div><span>(C)</span> 2</div>
-          <div><span>(D)</span> 3</div>
-        </div>
-
-        <div class="question"><span class="qnum">62.</span> चुंबकीय क्षेत्र B? का ऊर्जा घनत्व होता है :</div>
-        <div class="opts small">
-          <div><span>(A)</span> B²/μ<sub>0</sub></div>
-          <div><span>(B)</span> B²/2μ<sub>0</sub></div>
-          <div><span>(C)</span> B²/3μ<sub>0</sub></div>
-          <div><span>(D)</span> B²/4μ<sub>0</sub></div>
-        </div>
-
-        <div class="question"><span class="qnum">63.</span> नाभिक में न्यूट्रॉन की संख्या होती है :</div>
-        <div class="opts small">
-          <div><span>(A)</span> A + Z</div>
-          <div><span>(B)</span> A − Z</div>
-          <div><span>(C)</span> Z + A/2</div>
-          <div><span>(D)</span> Z</div>
-        </div>
-
-        <div class="question"><span class="qnum">64.</span> ?लोरेंज़ बल का परिकलन करने के लिए सूत्र है :</div>
-        <div class="opts small">
-          <div><span>(A)</span> <strong>F</strong> = q (<strong>E</strong> + <strong>v</strong> × <strong>B</strong>)</div>
-          <div><span>(B)</span> <strong>F</strong> = q (<strong>E</strong> − <strong>v</strong> × <strong>B</strong>)</div>
-          <div><span>(C)</span> <strong>F</strong> = q (<strong>E</strong> + (<strong>v</strong> · <strong>B</strong>))</div>
-          <div><span>(D)</span> <strong>F</strong> = q (<strong>E</strong> × <strong>B</strong> − <strong>v</strong>)</div>
-        </div>
-
-        <div class="question"><span class="qnum">65.</span> नमन कोण का मान उत्तरी ध्रुव से विषुवत रेखा की ओर जाने पर :</div>
-        <div class="opts small">
-          <div><span>(A)</span> स्थिर रहता है</div>
-          <div><span>(B)</span> बढ़ता है</div>
-          <div><span>(C)</span> घटता है</div>
-          <div><span>(D)</span> पहले घटता है फिर बढ़ता है</div>
-        </div>
-
-        <div class="question"><span class="qnum">66.</span> ध्रुव पृबलता का S.I. मात्रक है :</div>
-        <div class="opts small">
-          <div><span>(A)</span> N</div>
-          <div><span>(B)</span> N/A·m</div>
-          <div><span>(C)</span> A·m</div>
-          <div><span>(D)</span> T</div>
-        </div>
-
-        <div class="question"><span class="qnum">67.</span> निर्वात की चुंबकीय प्रवृत्ति का मान होता है :</div>
-        <div class="opts small">
-          <div><span>(A)</span> 0.5 के बराबर</div>
-          <div><span>(B)</span> अनंत</div>
-          <div><span>(C)</span> 1 के बराबर</div>
-          <div><span>(D)</span> शून्य</div>
-        </div>
-
-        <div class="question"><span class="qnum">68.</span> डायनामो की क्रिया निम्नलिखित में से किस सिद्धांत पर आधारित है ?</div>
-        <div class="opts small">
-          <div><span>(A)</span> विद्युत धारा का ऊष्मीय प्रभाव</div>
-          <div><span>(B)</span> विद्युत चुंबकीय प्रेरण</div>
-          <div><span>(C)</span> विद्युत धारा का रासायनिक प्रभाव</div>
-          <div><span>(D)</span> इनमें से कोई नहीं</div>
-        </div>
-
-        <div class="question"><span class="qnum">69.</span> ट्रांसफॉर्मर में विद्युत ऊर्जा का ऊष्मा का रूपांतरण को कहा जाता है :</div>
-        <div class="opts small">
-          <div><span>(A)</span> तामृ क्षय</div>
-          <div><span>(B)</span> लौह क्षय</div>
-          <div><span>(C)</span> शैथिल्य क्षय</div>
-          <div><span>(D)</span> इनमें से कोई नहीं</div>
-        </div>
-
-        <div class="question"><span class="qnum">70.</span> L-R परिपथ का शक्ति गुणांक होता है :</div>
-        <div class="opts small">
-          <div><span>(A)</span> R² + ωL</div>
-          <div><span>(B)</span> ωL / R</div>
-          <div><span>(C)</span> R / √(R² + (ωL)²)</div>
-          <div><span>(D)</span> R · √(R² + ω²L²)</div>
-        </div>
-
       </div>
-    </div>
 
-    <hr class="sep">
-    <div class="small" style="text-align:center">-- End of copied page --</div>
-  </div>
-</body>
-</html>
+      <div class="player-bar">
+        <button class="btn-primary btn-sm" id="btnPlayPause" style="min-width:38px;">▶</button>
+        <input type="range" id="seekBar" min="0" max="12" step="0.05" value="0" />
+        <div class="time-readout" id="timeDisplay">00:00 / 00:12</div>
+      </div>
+    </section>
+
+    <!-- CONTROLS PANEL -->
+    <section class="controls-box">
+      <nav class="tab-bar">
+        <button class="tab-btn active" data-tab="pane-source">1. Video & AI</button>
+        <button class="tab-btn" data-tab="pane-templates">2. Templates</button>
+        <button class="tab-btn" data-tab="pane-style">3. Style</button>
+        <button class="tab-btn" data-tab="pane-captions">4. Captions</button>
+        <button class="tab-btn" data-tab="pane-export">5. Export</button>
+      </nav>
+
+      <!-- TAB 1: SOURCE & AUTO-CAPTION -->
+      <div class="tab-pane active" id="pane-source">
+        <div class="card">
+          <div class="card-head">
+            <span>Video Source</span>
+            <span class="badge" id="statusBadge">No Video</span>
+          </div>
+
+          <input type="file" id="videoFileInput" accept="video/*,.mp4,.webm,.mov" style="position:absolute; left:-9999px; width:1px; height:1px; opacity:0;" />
+          <label for="videoFileInput" class="upload-label-box" id="dropLabel">
+            <div style="font-size:1.5rem;">📤</div>
+            <div style="font-weight:800; font-size:0.86rem;">Tap Here to Select Video (.MP4 / .WEBM / .MOV)</div>
+            <div class="hint">100% client-side mobile WebView compatible</div>
+          </label>
+
+          <button class="btn-cyan" id="btnLoadDemo">✨ Load Demo Video (Hinglish Sample)</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span>1-Click Auto-Caption Generator</span>
+            <span class="hint">3-Tier Engine</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="langSelect">Language</label>
+              <select id="langSelect">
+                <option value="Hinglish" selected>Hinglish</option>
+                <option value="Hindi">Hindi (हिन्दी)</option>
+                <option value="English">English</option>
+                <option value="Auto-Detect">Auto-Detect</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="tierSelect">Caption Engine</label>
+              <select id="tierSelect">
+                <option value="auto">Auto (Best Available)</option>
+                <option value="api">Tier 1: Cloud AI API</option>
+                <option value="speech">Tier 2: Browser Speech</option>
+                <option value="offline">Tier 3: Audio VAD + Script</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="scriptInput">
+              <span>Paste Script / SRT (Auto-syncs with voice peaks)</span>
+              <span style="color:var(--accent-2); cursor:pointer;" id="btnInsertSample">Sample Text</span>
+            </label>
+            <textarea id="scriptInput" placeholder="Paste your Hinglish, Hindi, or English script here..."></textarea>
+          </div>
+
+          <button class="btn-primary" id="btnGenerateCaptions" style="padding:11px; font-size:0.9rem;">
+            ⚡ Generate Captions (1-Click)
+          </button>
+
+          <div class="prog-box" id="capProgBox">
+            <div style="display:flex; justify-content:space-between; font-size:0.75rem;">
+              <span id="capProgMsg">Processing...</span>
+              <span id="capProgPct">0%</span>
+            </div>
+            <div class="prog-bar"><div class="prog-fill" id="capProgFill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: ANIMATED TEMPLATES -->
+      <div class="tab-pane" id="pane-templates">
+        <div class="card">
+          <div class="card-head"><span>8 Animated Presets (No Watermark)</span></div>
+          <div class="tpl-grid" id="tplGrid"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: STYLE & POSITION -->
+      <div class="tab-pane" id="pane-style">
+        <div class="card">
+          <div class="card-head"><span>Font & Position</span></div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="fontSelect">Font Family</label>
+              <select id="fontSelect">
+                <option value="Montserrat">Montserrat</option>
+                <option value="Poppins">Poppins</option>
+                <option value="Bangers">Bangers</option>
+                <option value="Oswald">Oswald</option>
+                <option value="Inter">Inter</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="wordsPerLineSelect">Words Per Line</label>
+              <select id="wordsPerLineSelect">
+                <option value="1">1 Word</option>
+                <option value="3" selected>2–3 Words</option>
+                <option value="5">4–6 Words</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="fontSizeRange">Font Size <span id="lblFontSize">56px</span></label>
+              <input type="range" id="fontSizeRange" min="28" max="92" value="56" />
+            </div>
+            <div class="field">
+              <label for="posYRange">Vertical Position <span id="lblPosY">74%</span></label>
+              <input type="range" id="posYRange" min="15" max="90" value="74" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="strokeRange">Outline Thickness <span id="lblStroke">8px</span></label>
+              <input type="range" id="strokeRange" min="0" max="16" value="8" />
+            </div>
+            <div class="field">
+              <label for="casingSelect">Text Casing</label>
+              <select id="casingSelect">
+                <option value="upper">UPPERCASE</option>
+                <option value="normal">Normal Case</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span>Colors & Background 
