@@ -1,45 +1,442 @@
-# app.py — Run with: pip install fastapi uvicorn yt-dlp && uvicorn app:app --host 0.0.0.0 --port 8000
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.middleware.cors import CORSMiddleware
-import yt_dlp
-
-app = FastAPI(title="ReelVault Python Extractor API")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-@app.get("/")
-def health():
-    return {"status": "ok", "service": "ReelVault Extractor"}
-
-@app.get("/api/extract")
-def extract_media(url: str = Query(..., description="Facebook or Instagram Reel URL")):
-    ydl_opts = {
-        "quiet": True,
-        "no_warnings": True,
-        "format": "best[ext=mp4]/best",
-        "noplaylist": True,
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CaptionForge Studio — Promo Poster Maker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=Montserrat:wght@800;900&family=Poppins:wght@700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090b10;
+      --panel: #131722;
+      --card: #1b2030;
+      --border: #2e364f;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #7c3aed;
+      --cyan: #06b6d4;
+      --green: #10b981;
     }
-    try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=False)
-            video_url = info.get("url")
-            if not video_url and info.get("formats"):
-                mp4s = [f for f in info["formats"] if f.get("ext") == "mp4" and f.get("url")]
-                if mp4s:
-                    video_url = mp4s[-1]["url"]
-            if not video_url:
-                raise HTTPException(status_code=404, detail="No playable MP4 stream found")
-            return {
-                "title": info.get("title", "Social Reel"),
-                "thumbnail": info.get("thumbnail"),
-                "duration": info.get("duration"),
-                "video_url": video_url,
-            }
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
-        
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { font-weight: 900; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+    .badge { background: linear-gradient(135deg, var(--primary), var(--cyan)); padding: 3px 8px; border-radius: 6px; font-size: 0.74rem; }
+    .container {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    @media (min-width: 860px) {
+      .container { flex-direction: row; align-items: flex-start; }
+      .preview-col { width: 48%; position: sticky; top: 68px; }
+      .controls-col { width: 52%; }
+    }
+    .preview-col {
+      background: #050609;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    canvas {
+      max-width: 100%;
+      max-height: 62vh;
+      border-radius: 10px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+      display: block;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .title { font-size: 0.88rem; font-weight: 800; color: #e2e8f0; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 10px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      flex: 1;
+      min-width: 96px;
+    }
+    button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-download { background: linear-gradient(135deg, #059669, #047857); border-color: var(--green); color: #fff; font-size: 0.94rem; padding: 13px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.76rem; font-weight: 700; color: var(--muted); }
+    input, textarea {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.85rem;
+    }
+    textarea { min-height: 68px; resize: vertical; }
+    .hint { font-size: 0.74rem; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand"><span class="badge">CF</span><span>CaptionForge Poster Studio</span></div>
+    <button id="topDownloadBtn" style="flex:0; min-width:auto; background:var(--green); border-color:var(--green); padding:7px 12px;">⬇ Save PNG</button>
+  </header>
+
+  <main class="container">
+    <!-- Poster Preview -->
+    <section class="preview-col">
+      <canvas id="posterCanvas" width="1080" height="1350"></canvas>
+      <div class="hint">High-Resolution PNG (No Watermark) • Ready for Facebook, Instagram & WhatsApp</div>
+    </section>
+
+    <!-- Controls -->
+    <section class="controls-col" style="display:flex; flex-direction:column; gap:12px;">
+      <div class="card">
+        <div class="title">1. Choose Poster Design & Size</div>
+        <div class="btn-row" id="themeRow">
+          <button class="active" data-theme="neon">⚡ Viral Neon</button>
+          <button data-theme="gold">🔥 Hormozi Gold</button>
+          <button data-theme="clean">💎 Creator Pro</button>
+        </div>
+        <div class="btn-row" id="sizeRow">
+          <button class="active" data-size="post">4:5 FB / Insta Post (1080×1350)</button>
+          <button data-size="story">9:16 Status / Story (1080×1920)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="title">2. Customize Poster Text & Website Link</div>
+        <div class="field">
+          <label for="badgeInput">Top Tagline</label>
+          <input type="text" id="badgeInput" value="100% FREE • NO WATERMARK • MOBILE FRIENDLY" />
+        </div>
+        <div class="field">
+          <label for="headlineInput">Main Bold Headline</label>
+          <textarea id="headlineInput">REELS AUR SHORTS PAR LAGAO VIRAL ANIMATED CAPTIONS!</textarea>
+        </div>
+        <div class="field">
+          <label for="subInput">Key Highlights (3 Bullet Lines)</label>
+          <textarea id="subInput">✅ Hinglish, Hindi & English Auto-Sync
+✅ 8 Viral Styles (Hormozi, Karaoke, Neon)
+✅ Direct HD Video Export Bina Kisi Logo Ke</textarea>
+        </div>
+        <div class="field">
+          <label for="urlInput">Website URL (Highlighted + Auto QR)</label>
+          <input type="text" id="urlInput" value="https://careergautam-hash.github.io/nniirrvvaannaa/" />
+        </div>
+      </div>
+
+      <button class="btn-download" id="downloadBtn">📥 Download High-Quality Poster (PNG)</button>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('posterCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const State = {
+        theme: 'neon',
+        size: 'post',
+        badge: document.getElementById('badgeInput').value,
+        headline: document.getElementById('headlineInput').value,
+        bullets: document.getElementById('subInput').value,
+        url: document.getElementById('urlInput').value,
+        qrImg: null
+      };
+
+      const THEMES = {
+        neon: {
+          bg1: '#090b14', bg2: '#1a103c', accent: '#22d3ee', highlight: '#facc15',
+          pillBg: 'rgba(34, 211, 238, 0.16)', cardBg: 'rgba(255, 255, 255, 0.06)', urlBg: '#7c3aed'
+        },
+        gold: {
+          bg1: '#0c0a09', bg2: '#291709', accent: '#facc15', highlight: '#4ade80',
+          pillBg: 'rgba(250, 204, 21, 0.18)', cardBg: 'rgba(255, 255, 255, 0.06)', urlBg: '#d97706'
+        },
+        clean: {
+          bg1: '#06111c', bg2: '#0f2942', accent: '#38bdf8', highlight: '#f472b6',
+          pillBg: 'rgba(56, 189, 248, 0.18)', cardBg: 'rgba(255, 255, 255, 0.07)', urlBg: '#0284c7'
+        }
+      };
+
+      function roundRect(x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      }
+
+      function loadQR() {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => { State.qrImg = img; drawPoster(); };
+        img.onerror = () => { State.qrImg = null; drawPoster(); };
+        img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=' + encodeURIComponent(State.url);
+      }
+
+      function wrapLines(text, maxWidth, font) {
+        ctx.font = font;
+        const words = text.split(/\s+/);
+        const lines = [];
+        let line = '';
+        for (let i = 0; i < words.length; i++) {
+          const test = line ? line + ' ' + words[i] : words[i];
+          if (ctx.measureText(test).width > maxWidth && line) {
+            lines.push(line);
+            line = words[i];
+          } else {
+            line = test;
+          }
+        }
+        if (line) lines.push(line);
+        return lines;
+      }
+
+      function drawPoster() {
+        const W = canvas.width;
+        const H = canvas.height;
+        const isStory = State.size === 'story';
+        const th = THEMES[State.theme];
+
+        // 1. Background Gradient
+        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+        bgGrad.addColorStop(0, th.bg1);
+        bgGrad.addColorStop(1, th.bg2);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Decorative glow circles
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(W * 0.85, H * 0.14, 260, 0, Math.PI * 2);
+        ctx.fillStyle = th.pillBg;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(W * 0.12, H * 0.86, 300, 0, Math.PI * 2);
+        ctx.fillStyle = th.pillBg;
+        ctx.fill();
+        ctx.restore();
+
+        // Outer Frame Border
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 4;
+        roundRect(36, 36, W - 72, H - 72, 32);
+        ctx.stroke();
+
+        let y = isStory ? 130 : 95;
+
+        // 2. App Logo Header
+        ctx.fillStyle = th.accent;
+        roundRect(W / 2 - 210, y, 420, 56, 28);
+        ctx.fill();
+        ctx.fillStyle = '#090b10';
+        ctx.font = '900 26px Montserrat, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('⚡ CAPTIONFORGE STUDIO', W / 2, y + 29);
+
+        y += isStory ? 95 : 80;
+
+        // 3. Top Tagline
+        ctx.fillStyle = th.highlight;
+        ctx.font = '800 25px Inter, sans-serif';
+        ctx.fillText(State.badge.toUpperCase(), W / 2, y);
+
+        y += isStory ? 75 : 58;
+
+        // 4. Main Bold Headline
+        const headFont = isStory ? '900 72px Montserrat, sans-serif' : '900 64px Montserrat, sans-serif';
+        const headLines = wrapLines(State.headline.toUpperCase(), W - 140, headFont);
+        const headLH = isStory ? 86 : 76;
+
+        headLines.forEach((ln, idx) => {
+          ctx.font = headFont;
+          ctx.fillStyle = idx === headLines.length - 1 ? th.highlight : '#ffffff';
+          ctx.fillText(ln, W / 2, y + idx * headLH);
+        });
+
+        y += headLines.length * headLH + (isStory ? 45 : 28);
+
+        // 5. Live App Mockup Card (Simulated Phone Caption Preview)
+        const mockW = W - 150;
+        const mockH = isStory ? 410 : 300;
+        const mockX = 75;
+
+        ctx.fillStyle = '#07090f';
+        roundRect(mockX, y, mockW, mockH, 26);
+        ctx.fill();
+        ctx.strokeStyle = th.accent;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // Waveform bars inside mockup
+        const bars = 22;
+        const barW = 14;
+        const gap = 22;
+        const startBx = W / 2 - ((bars - 1) * gap) / 2;
+        const waveY = y + mockH * 0.34;
+        for (let b = 0; b < bars; b++) {
+          const bh = 24 + Math.abs(Math.sin(b * 0.7)) * 76;
+          ctx.fillStyle = b % 2 === 0 ? th.accent : th.highlight;
+          roundRect(startBx + b * gap - barW / 2, waveY - bh / 2, barW, bh, 7);
+          ctx.fill();
+        }
+
+        // Mockup Hormozi Caption Box inside preview
+        ctx.font = '900 44px Montserrat, sans-serif';
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = '#000000';
+        const capY = y + mockH * 0.74;
+        ctx.strokeText('VIRAL HINGLISH CAPTIONS!', W / 2, capY);
+        ctx.fillStyle = th.highlight;
+        ctx.fillText('VIRAL HINGLISH CAPTIONS!', W / 2, capY);
+
+        y += mockH + (isStory ? 55 : 36);
+
+        // 6. Feature Bullets Card
+        const bulletLines = State.bullets.split('\n').map(s => s.trim()).filter(Boolean);
+        const boxH = bulletLines.length * 52 + 36;
+        ctx.fillStyle = th.cardBg;
+        roundRect(75, y, W - 150, boxH, 22);
+        ctx.fill();
+
+        ctx.textAlign = 'left';
+        ctx.font = '700 30px Poppins, sans-serif';
+        ctx.fillStyle = '#f8fafc';
+        bulletLines.forEach((bLine, idx) => {
+          ctx.fillText(bLine, 110, y + 46 + idx * 52);
+        });
+
+        // 7. Bottom Highlighted URL Bar + QR Code
+        const footerH = 195;
+        const footerY = H - footerH - 65;
+
+        ctx.fillStyle = th.urlBg;
+        roundRect(75, footerY, W - 150, footerH, 24);
+        ctx.fill();
+
+        const textAreaW = State.qrImg ? (W - 360) : (W - 190);
+        const textCenterX = State.qrImg ? (75 + textAreaW / 2 + 15) : (W / 2);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 26px Inter, sans-serif';
+        ctx.fillText('👉 ABHI FREE MEIN TRY KAREIN:', textCenterX, footerY + 46);
+
+        // Highlighted white pill for URL
+        ctx.fillStyle = '#ffffff';
+        roundRect(100, footerY + 72, textAreaW - 30, 88, 16);
+        ctx.fill();
+
+        ctx.fillStyle = '#090b10';
+        ctx.font = '900 25px Inter, sans-serif';
+        const shortUrl = State.url.replace(/^https?:\/\//, '');
+        const urlLines = wrapLines(shortUrl, textAreaW - 60, '900 24px Inter, sans-serif');
+        urlLines.slice(0, 2).forEach((ul, i) => {
+          ctx.fillText(ul, textCenterX, footerY + (urlLines.length > 1 ? 102 + i * 30 : 117));
+        });
+
+        // Draw QR code on right side of footer
+        if (State.qrImg) {
+          const qrSize = 155;
+          const qrX = W - 75 - qrSize - 20;
+          const qrY = footerY + (footerH - qrSize) / 2;
+          ctx.fillStyle = '#ffffff';
+          roundRect(qrX - 6, qrY - 6, qrSize + 12, qrSize + 12, 14);
+          ctx.fill();
+          ctx.drawImage(State.qrImg, qrX, qrY, qrSize, qrSize);
+        }
+      }
+
+      // Event Bindings
+      document.querySelectorAll('#themeRow button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#themeRow button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          State.theme = btn.dataset.theme;
+          drawPoster();
+        });
+      });
+
+      document.querySelectorAll('#sizeRow button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#sizeRow button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          State.size = btn.dataset.size;
+          canvas.width = 1080;
+          canvas.height = State.size === 'story' ? 1920 : 1350;
+          drawPoster();
+        });
+      });
+
+      document.getElementById('badgeInput').addEventListener('input', e => { State.badge = e.target.value; drawPoster(); });
+      document.getElementById('headlineInput').addEventListener('input', e => { State.headline = e.target.value; drawPoster(); });
+      document.getElementById('subInput').addEventListener('input', e => { State.bullets = e.target.value; drawPoster(); });
+      document.getElementById('urlInput').addEventListener('change', e => { State.url = e.target.value.trim(); loadQR(); });
+
+      function downloadPNG() {
+        const a = document.createElement('a');
+        a.download = `captionforge_poster_${State.theme}_${State.size}.png`;
+        a.href = canvas.toDataURL('image/png');
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
+      document.getElementById('downloadBtn').addEventListener('click', downloadPNG);
+      document.getElementById('topDownloadBtn').addEventListener('click', downloadPNG);
+
+      loadQR();
+      drawPoster();
+    })();
+  </script>
+</body>
+</html>
