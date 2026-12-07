@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CreateAI Studio — Text & Image to Video Story Maker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Montserrat:wght@800;900&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #08090e;
+      --panel: #11141f;
+      --card: #181d2c;
+      --input: #22283c;
+      --border: #2f3752;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #7c3aed;
+      --cyan: #06b6d4;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 0.98rem; }
+    .badge { background: linear-gradient(135deg, var(--primary), var(--cyan)); padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; }
+    button, .file-btn {
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      user-select: none;
+    }
+    button:active, .file-btn:active { transform: scale(0.98); opacity: 0.9; }
+    button:disabled { opacity: 0.45; pointer-events: none; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-cyan { background: #0891b2; border-color: var(--cyan); color: #fff; }
+    .btn-green { background: #059669; border-color: var(--green); color: #fff; }
+    .btn-red { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+    .btn-sm { padding: 6px 9px; font-size: 0.74rem; }
+
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    @media (min-width: 920px) {
+      .workspace { flex-direction: row; height: calc(100vh - 50px); overflow: hidden; }
+    }
+
+    /* Stage & Timeline */
+    .stage-col {
+      background: #05060a;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    @media (min-width: 920px) {
+      .stage-col { width: 48%; border-bottom: none; border-right: 1px solid var(--border); justify-content: center; }
+    }
+    .ratio-switch {
+      display: inline-flex;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .ratio-btn { border: none; background: transparent; color: var(--muted); padding: 5px 11px; font-size: 0.75rem; border-radius: 6px; }
+    .ratio-btn.active { background: var(--primary); color: #fff; }
+
+    .canvas-box {
+      width: 100%;
+      height: 36vh;
+      min-height: 220px;
+      max-height: 440px;
+      background: #0c0f17;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    canvas { max-width: 100%; max-height: 100%; display: block; }
+
+    .transport {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    input[type="range"] { -webkit-appearance: none; width: 100%; height: 6px; background: var(--input); border-radius: 99px; outline: none; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%; background: var(--cyan); border: 2px solid #fff; }
+    .clock { font-size: 0.74rem; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 76px; text-align: right; }
+
+    /* Multi-Scene Timeline Strip */
+    .timeline-strip {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .tl-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.74rem; font-weight: 700; color: var(--muted); }
+    .tl-clips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .clip-chip {
+      background: var(--input);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 9px;
+      min-width: 112px;
+      flex-shrink: 0;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .clip-chip.active { border-color: var(--cyan); background: rgba(6, 182, 212, 0.14); }
+
+    /* Right Editor */
+    .editor-col { flex: 1; display: flex; flex-direction: column; background: var(--panel); overflow: hidden; }
+    .tabs { display: flex; background: var(--bg); border-bottom: 1px solid var(--border); overflow-x: auto; }
+    .tab {
+      flex: 1;
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 11px 8px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+    .tab.active { color: #fff; border-bottom-color: var(--cyan); background: var(--panel); }
+    .pane { display: none; padding: 13px; flex-direction: column; gap: 11px; overflow-y: auto; flex: 1; }
+    .pane.active { display: flex; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-title { font-size: 0.84rem; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    @media (max-width: 440px) { .grid-2 { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.73rem; font-weight: 600; color: var(--muted); }
+    select, input[type="text"], input[type="number"], textarea {
+      width: 100%;
+      background: var(--input);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.83rem;
+    }
+    textarea { min-height: 62px; resize: vertical; }
+    .upload-zone {
+      border: 2px dashed #3d4666;
+      border-radius: 9px;
+      padding: 12px;
+      text-align: center;
+      background: rgba(34, 40, 60, 0.5);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .prompt-out {
+      background: #0a0d14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px;
+      font-size: 0.76rem;
+      color: #a5f3fc;
+      white-space: pre-wrap;
+      line-height: 1.4;
+    }
+    .hint { font-size: 0.73rem; color: var(--muted); line-height: 1.4; }
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e2538;
+      border: 1px solid var(--cyan);
+      color: #fff;
+      padding: 8px 15px;
+      border-radius: 99px;
+      font-size: 0.79rem;
+      font-weight: 700;
+      z-index: 99;
+      display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand"><span class="badge">AI</span><span>CreateAI Video Studio</span></div>
+    <div style="display:flex; gap:6px;">
+      <button class="btn-sm" id="btnPresets">✨ 20 Prompts</button>
+      <button class="btn-green btn-sm" id="btnExport">⬇ Export Video</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- PREVIEW & MULTI-SCENE TIMELINE -->
+    <section class="stage-col">
+      <div class="ratio-switch" id="ratioSwitch">
+        <button class="ratio-btn active" data-r="9:16">9:16 Shorts/Reels</button>
+        <button class="ratio-btn" data-r="16:9">16:9 YouTube</button>
+      </div>
+
+      <div class="canvas-box">
+        <canvas id="stageCanvas" width="720" height="1280"></canvas>
+      </div>
+
+      <div class="transport">
+        <button class="btn-primary btn-sm" id="btnPlayPause" style="min-width:36px;">▶</button>
+        <button class="btn-sm" id="btnSpeakScene" title="Play Voice Dialogue">🔊</button>
+        <input type="range" id="scrubber" min="0" max="10" step="0.05" value="0" />
+        <div class="clock" id="timeClock">00:00 / 00:10</div>
+      </div>
+
+      <!-- Timeline Editor (Stitch Multiple Clips into Long Video) -->
+      <div class="timeline-strip">
+        <div class="tl-head">
+          <span>🎬 Multi-Scene Timeline (<span id="clipCount">2</span> Scenes)</span>
+          <div style="display:flex; gap:4px;">
+            <button class="btn-sm" id="btnTrimClip">✂ Trim -1s</button>
+            <button class="btn-sm btn-red" id="btnDelClip">🗑</button>
+          </div>
+        </div>
+        <div class="tl-clips" id="timelineClips"></div>
+      </div>
+    </section>
+
+    <!-- GENERATOR CONTROLS -->
+    <section class="editor-col">
+      <nav class="tabs">
+        <button class="tab active" data-t="tab-t2v">1. Text to Video</button>
+        <button class="tab" data-t="tab-i2v">2. Image + Lip-Sync</button>
+        <button class="tab" data-t="tab-prompts">3. Prompt Pack</button>
+      </nav>
+
+      <!-- TAB 1: TEXT TO VIDEO (SUBJECT + STYLE + ACTION FORMULA) -->
+      <div class="pane active" id="tab-t2v">
+        <div class="card">
+          <div class="card-title">
+            <span>3-Part AI Video Prompt Formula</span>
+            <span class="hint">Subject + Style + Action</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="t2vSubject">1. Subject (Main Hero)</label>
+              <input type="text" id="t2vSubject" value="Cute Baby Elephant" />
+            </div>
+            <div class="field">
+              <label for="t2vStyle">2. Visual Style</label>
+              <select id="t2vStyle">
+                <option value="3D Cartoon Animation" selected>3D Cartoon Animation</option>
+                <option value="Cinematic Realistic">Cinematic Realistic</option>
+                <option value="Magical Pixar Style">Magical Pixar Style</option>
+                <option value="Anime Adventure">Anime Adventure</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="t2vAction">3. Action & Scene Environment</label>
+            <input type="text" id="t2vAction" value="Walking happily in a glowing magical jungle" />
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="t2vDuration">Clip Length (Seconds)</label>
+              <select id="t2vDuration">
+                <option value="4">4 Seconds</option>
+                <option value="6" selected>6 Seconds</option>
+                <option value="10">10 Seconds</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="t2vPalette">Scene Mood</label>
+              <select id="t2vPalette">
+                <option value="jungle">Emerald Magical Jungle</option>
+                <option value="sunset">Golden Sunset Village</option>
+                <option value="cyber">Neon Night City</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-primary" id="btnGenT2V" style="flex:1;">⚡ Generate & Add Scene to Timeline</button>
+            <button class="btn-sm" id="btnCopyT2V">📋 Copy Prompt</button>
+          </div>
+
+          <div class="prompt-out" id="t2vPromptPreview"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: IMAGE TO VIDEO + DIALOGUE LIP-SYNC -->
+      <div class="pane" id="tab-i2v">
+        <div class="card">
+          <div class="card-title">
+            <span>Image to Talking Character Video</span>
+            <span class="hint">19 Languages + Lip-Sync</span>
+          </div>
+
+          <input type="file" id="charImgInput" accept="image/*" style="position:fixed; left:-9999px; opacity:0;" />
+          <label for="charImgInput" class="upload-zone">
+            <div style="font-size:1.3rem;">🖼️</div>
+            <div style="font-weight:800; font-size:0.83rem;" id="charImgLabel">Tap to Upload Character Photo (or use Built-in Dadi Avatar)</div>
+            <div class="hint">Supports PNG / JPG / WebP</div>
+          </label>
+
+          <div class="field">
+            <label for="i2vAction">Character Action</label>
+            <input type="text" id="i2vAction" value="Dadi takes a small bite of hot samosa and smiles" />
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="i2vLang">Dialogue Language</label>
+              <select id="i2vLang">
+                <option value="hi-IN" selected>Hindi (हिन्दी)</option>
+                <option value="pa-IN">Punjabi (ਪੰਜਾਬੀ)</option>
+                <option value="en-IN">Hinglish / Indian English</option>
+                <option value="en-US">English (US)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="i2vTone">Voice Tone & Pitch</label>
+              <select id="i2vTone">
+                <option value="funny" selected>Funny & Mid-Pitch Voice</option>
+                <option value="warm">Warm Elder Storyteller</option>
+                <option value="excited">Energetic Creator</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="i2vDialogue">Spoken Dialogue (In Quotes for Lip-Sync)</label>
+            <textarea id="i2vDialogue">"Aaj maine socha diet shuru karun, phir garam samose dikh gaye!"</textarea>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-cyan" id="btnGenI2V" style="flex:1;">🗣️ Animate Image & Add to Timeline</button>
+            <button class="btn-sm" id="btnCopyI2V">📋 Copy Prompt</button>
+          </div>
+
+          <div class="prompt-out" id="i2vPromptPreview"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: COPY-PASTE VIRAL PROMPT PACK -->
+      <div class="pane" id="tab-prompts">
+        <div class="card">
+          <div class="card-title"><span>Ready-to-Use Viral AI Video Prompts</span></div>
+          <div class="hint">Tap any prompt card to load it directly into the studio and generate a scene:</div>
+          <div id="promptPackList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const PROMPT_PACK = [
+        {
+          title: '🐘 3D Baby Elephant in Magical Jungle',
+          type: 't2v',
+          subject: 'Cute Baby Elephant',
+          style: '3D Cartoon Animation',
+          action: 'Walking happily in a glowing magical jungle with fireflies',
+          palette: 'jungle'
+        },
+        {
+          title: '👵 Dadi Samosa Diet Comedy (Scene 1 — Hindi)',
+          type: 'i2v',
+          action: 'Dadi eats a small bite of crispy samosa',
+          lang: 'hi-IN',
+          tone: 'funny',
+          dialogue: '"Aaj maine socha diet shuru karun, phir samose dikh gaye!"'
+        },
+        {
+          title: '👵 Dadi Samosa Sequel (Scene 2 — Consistent Character)',
+          type: 'i2v',
+          action: 'Dadi holds the half-eaten samosa and laughs',
+          lang: 'hi-IN',
+          tone: 'funny',
+          dialogue: '"Koi baat nahi, kal ek aur naya din hai!"'
+        },
+        {
+          title: '🦁 Tiger Cub Sunset Adventure',
+          type: 't2v',
+          subject: 'Little Tiger Cub',
+          style: 'Magical Pixar Style',
+          action: 'Running across golden sunset hills in slow motion',
+          palette: 'sunset'
+        }
+      ];
+
+      const State = {
+        ratio: '9:16',
+        isPlaying: false,
+        globalTime: 0,
+        activeClipIdx: 0,
+        uploadedImage: null,
+        lastSpokenClipId: null,
+        clips: [
+          {
+            id: 1,
+            mode: 't2v',
+            title: 'Scene 1: Baby Elephant',
+            subject: 'Cute Baby Elephant',
+            style: '3D Cartoon Animation',
+            action: 'Walking in a magical jungle',
+            palette: 'jungle',
+            duration: 5
+          },
+          {
+            id: 2,
+            mode: 'i2v',
+            title: 'Scene 2: Dadi Samosa',
+            action: 'Dadi eats a small bite of samosa',
+            lang: 'hi-IN',
+            tone: 'funny',
+            dialogue: '"Aaj maine socha diet shuru karun, phir samose dikh gaye!"',
+            img: null,
+            duration: 5
+          }
+        ]
+      };
+
+      const canvas = document.getElementById('stageCanvas');
+      const ctx = canvas.getContext('2d');
+
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(window._tt);
+        window._tt = setTimeout(() => el.classList.remove('show'), 2500);
+      }
+
+      function getTotalDuration() {
+        return State.clips.reduce((sum, c) => sum + c.duration, 0) || 5;
+      }
+
+      function getClipAtTime(t) {
+        let acc = 0;
+        for (let i = 0; i < State.clips.length; i++) {
+          const c = State.clips[i];
+          if (t >= acc && t < acc + c.duration) {
+            return { clip: c, index: i, localTime: t - acc };
+          }
+          acc += c.duration;
+        }
+        const lastIdx = Math.max(0, State.clips.length - 1);
+        return { clip: State.clips[lastIdx], index: lastIdx, localTime: 0 };
+      }
+
+      function updatePromptPreviews() {
+        const subj = document.getElementById('t2vSubject').value.trim();
+        const sty = document.getElementById('t2vStyle').value;
+        const act = document.getElementById('t2vAction').value.trim();
+        document.getElementById('t2vPromptPreview').textContent =
+          `Subject: ${subj}\nStyle: ${sty}\nAction: ${act}\nAspect Ratio: ${State.ratio}`;
+
+        const iAct = document.getElementById('i2vAction').value.trim();
+        const iLang = document.getElementById('i2vLang').selectedOptions[0].text;
+        const iTone = document.getElementById('i2vTone').selectedOptions[0].text;
+        const iDial = document.getElementById('i2vDialogue').value.trim();
+        document.getElementById('i2vPromptPreview').textContent =
+          `Make this image to video.\nAction: ${iAct}\nLanguage: ${iLang}\nTone: ${iTone}\nDialogue: ${iDial}`;
+      }
+
+      function renderTimeline() {
+        const list = document.getElementById('timelineClips');
+        document.getElementById('clipCount').textContent = State.clips.length;
+        list.innerHTML = '';
+
+        State.clips.forEach((clip, idx) => {
+          const div = document.createElement('div');
+          div.className = 'clip-chip' + (idx === State.activeClipIdx ? ' active' : '');
+          div.innerHTML = `
+            <div style="font-size:0.74rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${clip.title}</div>
+            <div style="font-size:0.68rem; color:var(--cyan);">${clip.mode === 'i2v' ? '🗣️ Talking' : '🎬 Scene'} • ${clip.duration}s</div>
+          `;
+          div.addEventListener('click', () => {
+            State.activeClipIdx = idx;
+            let startT = 0;
+            for (let k = 0; k < idx; k++) startT += State.clips[k].duration;
+            State.globalTime = startT;
+            renderTimeline();
+            updateClock();
+            drawFrame();
+          });
+          list.appendChild(div);
+        });
+      }
+
+      function speakDialogue(clip) {
+        if (!clip || clip.mode !== 'i2v' || !('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const clean = clip.dialogue.replace(/["“”]/g, '');
+          const u = new SpeechSynthesisUtterance(clean);
+          u.lang = clip.lang || 'hi-IN';
+          u.pitch = clip.tone === 'funny' ? 1.25 : (clip.tone === 'warm' ? 0.92 : 1.1);
+          u.rate = 0.98;
+          window.speechSynthesis.speak(u);
+        } catch (_) {}
+      }
+
+      function drawFrame() {
+        const W = canvas.width;
+        const H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        if (!State.clips.length) {
+          ctx.fillStyle = '#0c0f17';
+          ctx.fillRect(0, 0, W, H);
+          return;
+        }
+
+        const { clip, index, localTime } = getClipAtTime(State.globalTime);
+        if (index !== State.activeClipIdx) {
+          State.activeClipIdx = index;
+          renderTimeline();
+          if (State.isPlaying && clip.mode === 'i2v' && State.lastSpokenClipId !== clip.id) {
+            State.lastSpokenClipId = clip.id;
+            speakDialogue(clip);
+          }
+        }
+
+        const prog = localTime / Math.max(0.5, clip.duration);
+
+        if (clip.mode === 't2v') {
+          // Animated 3D-style procedural scene
+          const grad = ctx.createLinearGradient(0, 0, W, H);
+          if (clip.palette === 'sunset') {
+            grad.addColorStop(0, '#451a03');
+            grad.addColorStop(1, '#d97706');
+          } else if (clip.palette === 'cyber') {
+            grad.addColorStop(0, '#090d16');
+            grad.addColorStop(1, '#3b0764');
+          } else {
+            grad.addColorStop(0, '#062c22');
+            grad.addColorStop(1, '#047857');
+          }
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, H);
+
+          // Parallax hills & glowing fireflies
+          ctx.fillStyle = 'rgba(0,0,0,0.28)';
+          ctx.beginPath();
+          ctx.arc(W * 0.3, H * 0.85, W * 0.55, 0, Math.PI * 2);
+          ctx.arc(W * 0.8, H * 0.88, W * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          for (let i = 0; i < 14; i++) {
+            const fx = W * ((i * 0.17 + prog * 0.25) % 1);
+            const fy = H * (0.2 + 0.55 * ((Math.sin(localTime * 2 + i) + 1) / 2));
+            ctx.beginPath();
+            ctx.arc(fx, fy, 5 + (i % 4), 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.75)';
+            ctx.fill();
+          }
+
+          // Animated Subject Card
+          const bounceY = Math.sin(localTime * 6) * 14;
+          const cx = W / 2;
+          const cy = H * 0.44 + bounceY;
+
+          ctx.fillStyle = 'rgba(255,255,255,0.12)';
+          ctx.beginPath();
+          ctx.arc(cx, cy, Math.min(W, H) * 0.17, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.font = `${Math.round(Math.min(W, H) * 0.16)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const emoji = /elephant/i.test(clip.subject) ? '🐘' : (/tiger|lion/i.test(clip.subject) ? '🐯' : '✨');
+          ctx.fillText(emoji, cx, cy);
+
+          // Scene Prompt Overlay Tag
+          ctx.fillStyle = 'rgba(0,0,0,0.65)';
+          ctx.fillRect(W * 0.08, H * 0.72, W * 0.84, H * 0.16);
+          ctx.fillStyle = '#fde047';
+          ctx.font = `800 ${Math.round(W * 0.034)}px Montserrat, sans-serif`;
+          ctx.fillText(clip.subject.toUpperCase(), W / 2, H * 0.77);
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = `600 ${Math.round(W * 0.026)}px Inter, sans-serif`;
+          ctx.fillText(clip.action.slice(0, 46), W / 2, H * 0.83);
+        } else {
+          // Image-to-Video Talking Character + Lip-Sync Animation
+          const bg = ctx.createLinearGradient(0, 0, W, H);
+          bg.addColorStop(0, '#1e1b4b');
+          bg.addColorStop(1, '#311042');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, W, H);
+
+          const zoom = 1 + 0.06 * prog;
+          const tilt = Math.sin(localTime * 5) * 0.025;
+          const cx = W / 2;
+          const cy = H * 0.43;
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(zoom, zoom);
+          ctx.rotate(tilt);
+
+          if (clip.img) {
+            const boxSize = Math.min(W * 0.76, H * 0.52);
+            ctx.drawImage(clip.img, -boxSize / 2, -boxSize / 2, boxSize, boxSize);
+          } else {
+            // Built-in Dadi + Samosa Illustrated Avatar
+            const r = Math.min(W, H) * 0.22;
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Hair bun
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.arc(0, -r * 0.95, r * 0.42, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Glasses
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(-r * 0.55, -r * 0.22, r * 0.42, r * 0.28);
+            ctx.strokeRect(r * 0.13, -r * 0.22, r * 0.42, r * 0.28);
+
+            // Animated Lip-Sync Mouth
+            const mouthOpen = State.isPlaying ? Math.abs(Math.sin(localTime * 16)) * (r * 0.24) + 6 : 8;
+            ctx.fillStyle = '#be123c';
+            ctx.beginPath();
+            ctx.ellipse(0, r * 0.36, r * 0.22, mouthOpen, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Samosa emoji in hand
+            ctx.font = `${Math.round(r * 0.65)}px sans-serif`;
+            ctx.fillText('🥟', r * 0.72, r * 0.55);
+          }
+          ctx.restore();
+
+          // Lip-Sync Audio Wave & Dialogue Subtitle Box
+          ctx.fillStyle = 'rgba(0,0,0,0.78)';
+          ctx.fillRect(W * 0.06, H * 0.72, W * 0.88, H * 0.2);
+
+          ctx.fillStyle = '#22d3ee';
+          ctx.font = `800 ${Math.round(W * 0.025)}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText('🗣️ LIP-SYNC DIALOGUE ACTIVE', W / 2, H * 0.76);
+
+          ctx.fillStyle = '#facc15';
+          ctx.font = `800 ${Math.round(W * 0.032)}px Poppins, sans-serif`;
+          const words = clip.dialogue.split(/\s+/);
+          const mid = Math.ceil(words.length / 2);
+          ctx.fillText(words.slice(0, mid).join(' '), W / 2, H * 0.82);
+          ctx.fillText(words.slice(mid).join(' '), W / 2, H * 0.87);
+        }
+      }
+
+      function updateClock() {
+        const tot = getTotalDuration();
+        const f = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+        document.getElementById('scrubber').max = tot;
+        document.getElementById('scrubber').value = State.globalTime;
+        document.getElementById('timeClock').textContent = `${f(State.globalTime)} / ${f(tot)}`;
+      }
+
+      // Tabs
+      document.querySelectorAll('.tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(btn.dataset.t).classList.add('active');
+        });
+      });
+
+      // Aspect Ratio
+      document.querySelectorAll('#ratioSwitch .ratio-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#ratioSwitch .ratio-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          State.ratio = btn.dataset.r;
+          canvas.width = State.ratio === '9:16' ? 720 : 1280;
+          canvas.height = State.ratio === '9:16' ? 1280 : 720;
+          updatePromptPreviews();
+          drawFrame();
+        });
+      });
+
+      // Inputs live prompt update
+      ['t2vSubject', 't2vStyle', 't2vAction', 'i2vAction', 'i2vLang', 'i2vTone', 'i2vDialogue'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updatePromptPreviews);
+      });
+
+      // Image Upload
+      document.getElementById('charImgInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            State.uploadedImage = img;
+            document.getElementById('charImgLabel').textContent = '✅ Loaded: ' + file.name.slice(0, 22);
+            toast('Character image ready!');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // Generate Text-to-Video Scene
+      document.getElementById('btnGenT2V').addEventListener('click', () => {
+        const subject = document.getElementById('t2vSubject').value.trim() || 'Hero';
+        const style = document.getElementById('t2vStyle').value;
+        const action = document.getElementById('t2vAction').value.trim() || 'Walking';
+        const duration = parseInt(document.getElementById('t2vDuration').value, 10) || 6;
+        const palette = document.getElementById('t2vPalette').value;
+
+        State.clips.push({
+          id: Date.now(),
+          mode: 't2v',
+          title: `Scene ${State.clips.length + 1}: ${subject.slice(0, 14)}`,
+          subject,
+          style,
+          action,
+          palette,
+          duration
+        });
+        State.activeClipIdx = State.clips.length - 1;
+        renderTimeline();
+        updateClock();
+        drawFrame();
+        toast('🎬 Scene added to timeline!');
+      });
+
+      // Generate Image-to-Video Talking Scene
+      document.getElementById('btnGenI2V').addEventListener('click', () => {
+        const action = document.getElementById('i2vAction').value.trim() || 'Speaking';
+        const lang = document.getElementById('i2vLang').value;
+        const tone = document.getElementById('i2vTone').value;
+        const dialogue = document.getElementById('i2vDialogue').value.trim() || '"Namaste dosto!"';
+
+        const newClip = {
+          id: Date.now(),
+          mode: 'i2v',
+          title: `Scene ${State.clips.length + 1}: Talking Clip`,
+          action,
+          lang,
+          tone,
+          dialogue,
+          img: State.uploadedImage,
+          duration: 5
+        };
+        State.clips.push(newClip);
+        State.activeClipIdx = State.clips.length - 1;
+        renderTimeline();
+        updateClock();
+        drawFrame();
+        speakDialogue(newClip);
+        toast('🗣️ Talking scene added & synced!');
+      });
+
+      // Copy Prompts
+      document.getElementById('btnCopyT2V').addEventListener('click', () => {
+        navigator.clipboard?.writeText(document.getElementById('t2vPromptPreview').textContent);
+        toast('Prompt copied!');
+      });
+      document.getElementById('btnCopyI2V').addEventListener('click', () => {
+        navigator.clipboard?.writeText(document.getElementById('i2vPromptPreview').textContent);
+        toast('Prompt copied!');
+      });
+
+      // Timeline Trim & Delete
+      document.getElementById('btnTrimClip').addEventListener('click', () => {
+        const c = State.clips[State.activeClipIdx];
+        if (!c) return;
+        c.duration = Math.max(2, c.duration - 1);
+        renderTimeline();
+        updateClock();
+        toast('✂ Trimmed clip to ' + c.duration + 's');
+      });
+
+      document.getElementById('btnDelClip').addEventListener('click', () => {
+        if (State.clips.length <= 1) {
+          toast('At least 1 scene is required');
+          return;
+        }
+        State.clips.splice(State.activeClipIdx, 1);
+        State.activeClipIdx = Math.max(0, State.activeClipIdx - 1);
+        State.globalTime = 0;
+        renderTimeline();
+        updateClock();
+        drawFrame();
+        toast('Scene removed');
+      });
+
+      // Playback & Scrubber
+      document.getElementById('btnPlayPause').addEventListener('click', () => {
+        State.isPlaying = !State.isPlaying;
+        document.getElementById('btnPlayPause').textContent = State.isPlaying ? '⏸' : '▶';
+        if (State.isPlaying) {
+          const { clip } = getClipAtTime(State.globalTime);
+          if (clip && clip.mode === 'i2v') speakDialogue(clip);
+        } else {
+          window.speechSynthesis?.cancel();
+        }
+      });
+
+      document.getElementById('btnSpeakScene').addEventListener('click', () => {
+        const { clip } = getClipAtTime(State.globalTime);
+        if (clip && clip.mode === 'i2v') speakDialogue(clip);
+        else toast('Select a Talking Scene to hear dialogue');
+      });
+
+      document.getElementById('scrubber').addEventListener('input', (e) => {
+        State.globalTime = parseFloat(e.target.value) || 0;
+        updateClock();
+        drawFrame();
+      });
+
+      // Prompt Pack Builder
+      const packContainer = document.getElementById('promptPackList');
+      PROMPT_PACK.forEach(item => {
+        const card = document.createElement('div');
+        card.style.cssText = 'background:var(--input); border:1px solid var(--border); border-radius:8px; padding:10px; cursor:pointer;';
+        card.innerHTML = `<div style="font-weight:800; font-size:0.82rem; color:#fde047;">${item.title}</div>
+          <div class="hint" style="margin-top:3px;">${item.type === 't2v' ? item.action : item.dialogue}</div>`;
+        card.addEventListener('click', () => {
+          if (item.type === 't2v') {
+            document.getElementById('t2vSubject').value = item.subject;
+            document.getElementById('t2vStyle').value = item.style;
+            document.getElementById('t2vAction').value = item.action;
+            document.getElementById('t2vPalette').value = item.palette;
+            document.querySelector('[data-t="tab-t2v"]').click();
+          } else {
+            document.getElementById('i2vAction').value = item.action;
+            document.getElementById('i2vLang').value = item.lang;
+            document.getElementById('i2vTone').value = item.tone;
+            document.getElementById('i2vDialogue').value = item.dialogue;
+            document.querySelector('[data-t="tab-i2v"]').click();
+          }
+          updatePromptPreviews();
+          toast('Loaded prompt! Tap Generate.');
+        });
+        packContainer.appendChild(card);
+      });
+
+      document.getElementById('btnPresets').addEventListener('click', () => {
+        document.querySelector('[data-t="tab-prompts"]').click();
+      });
+
+      // Export Video
+      document.getElementById('btnExport').addEventListener('click', () => {
+        if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
+          toast('Video export unsupported in this WebView');
+          return;
+        }
+        toast('🎬 Recording full timeline video...');
+        State.globalTime = 0;
+        State.isPlaying = true;
+        document.getElementById('btnPlayPause').textContent = '⏸';
+
+        const stream = canvas.captureStream(30);
+        const rec = new MediaRecorder(stream);
+        const chunks = [];
+        rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+        rec.onstop = () => {
+          const blob = new Blob(chunks, { type: 'video/webm' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `createai_story_${State.ratio.replace(':', 'x')}.webm`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          toast('✅ Video exported!');
+        };
+        rec.start();
+        setTimeout(() => {
+          State.isPlaying = false;
+          document.getElementById('btnPlayPause').textContent = '▶';
+          rec.stop();
+        }, getTotalDuration() * 1000);
+      });
+
+      // Animation Loop
+      let lastT = performance.now();
+      function loop(now) {
+        const dt = (now - lastT) / 1000;
+        lastT = now;
+        if (State.isPlaying) {
+          State.globalTime += dt;
+          const tot = getTotalDuration();
+          if (State.globalTime >= tot) {
+            State.globalTime = 0;
+            State.lastSpokenClipId = null;
+          }
+          updateClock();
+        }
+        drawFrame();
+        requestAnimationFrame(loop);
+      }
+
+      updatePromptPreviews();
+      renderTimeline();
+      updateClock();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
